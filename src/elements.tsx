@@ -4,6 +4,7 @@ import { EvaError, ActionResult } from "@eva-ics/webengine";
 import { useDoubleTap } from "./hooks/useDoubleTap.tsx";
 import { Property, PropertyKind } from "./properties";
 import { DispatchWithoutAction } from "react";
+import ErrorBoundary from "./ErrorBoundary.tsx";
 
 export interface ElementClass {
   description: string;
@@ -115,7 +116,7 @@ export class ElementPool {
       kind: kind,
       params: JSON.parse(JSON.stringify(el_class?.defaults)),
       position: pos || { x: 0, y: 0 },
-      zindex: zindex === undefined ? 10 : zindex
+      zindex: zindex === undefined ? 10 : zindex,
     };
     this.items.push(el);
     return el;
@@ -183,7 +184,7 @@ export class ElementPool {
         kind: el.kind,
         params: JSON.parse(JSON.stringify(el.params)),
         position: JSON.parse(JSON.stringify(el.position)),
-        zindex: el.zindex
+        zindex: el.zindex,
       };
     });
   }
@@ -210,7 +211,7 @@ export const DisplayElements = ({
   onActionFail,
   cur_offset,
   viewport_scrolled,
-  forceUpdate
+  forceUpdate,
 }: {
   element_pool: ElementPool;
   onMouseDown?: (e: any, element: DElement) => void;
@@ -260,7 +261,10 @@ export const DisplayElements = ({
           if (typeof params[key] === "string") {
             for (const [var_name, var_value] of element_pool.variables) {
               // replace variables ${var_name} with var_value
-              params[key] = params[key].replaceAll("${" + var_name + "}", var_value);
+              params[key] = params[key].replaceAll(
+                "${" + var_name + "}",
+                var_value
+              );
             }
           }
         }
@@ -270,18 +274,20 @@ export const DisplayElements = ({
         const Viewer = element_class?.Viewer || DefaultViewer;
         let el_view = (
           <>
-            <Viewer
-              kind={el.kind}
-              dragged={dragged || viewport_scrolled}
-              vendored={element_class?.vendored}
-              setVariable={(name, value) => {
-                setDashboardVariable(name, value);
-                forceUpdate();
-              }}
-              getVariable={element_pool.getVariable.bind(element_pool)}
-              forceUpdate={forceUpdate}
-              {...params}
-            />
+            <ErrorBoundary>
+              <Viewer
+                kind={el.kind}
+                dragged={dragged || viewport_scrolled}
+                vendored={element_class?.vendored}
+                setVariable={(name, value) => {
+                  setDashboardVariable(name, value);
+                  forceUpdate();
+                }}
+                getVariable={element_pool.getVariable.bind(element_pool)}
+                forceUpdate={forceUpdate}
+                {...params}
+              />
+            </ErrorBoundary>
           </>
         );
         if (element_class?.boxed) {
@@ -314,7 +320,7 @@ export const DisplayElements = ({
             style={{
               left: el.position.x - cur_offset.x - (selected ? 2 : 0),
               top: el.position.y - cur_offset.y - (selected ? 2 : 0),
-              zIndex: el.zindex
+              zIndex: el.zindex,
             }}
             {...doubleTapOpenSideBar}
           >
