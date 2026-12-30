@@ -23,13 +23,13 @@ export default defineConfig({
         //"@mui/utils",
         //"mui-color-input",
         "react",
-        "react-dom",
-        "uuid"
+        "react-dom"
       ]
     },
     lib: {
       entry: "./src/lib.mts",
       name: lib_name,
+      cssFileName: "style",
       fileName: (format) => `${lib_name}.${format}.js`
     }
   }
